@@ -1,0 +1,17 @@
+.dub
+docs.json
+__dummy.html
+docs/
+/logictool
+logictool.so
+logictool.dylib
+logictool.dll
+liblogictool.a
+logictool.a
+logictool.lib
+logictool-test-*
+*.exe
+*.pdb
+*.o
+*.obj
+*.lst

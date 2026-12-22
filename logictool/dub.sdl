@@ -1,0 +1,5 @@
+name "logictool"
+description "A compact logic tool built with D betterC."
+authors "sandichhuu"
+license "proprietary"
+dflags "-betterC"
