@@ -2,7 +2,7 @@
 
 **logictool** is a CLI that helps AI agents find the code behind a product feature. It keeps a searchable map of the project's behavior in a local file, `.logictool/index.bin`. An agent can look up a feature, read a short description, and open the relevant scripts without spending tokens exploring the whole repository again.
 
-**Status** — The build script packages the starter application. The workflow, commands, and API below are proposed interfaces. See the [v1 implementation plan](documents/implement_v1.md) for contracts and acceptance criteria.
+**Status** — The Windows x64 build implements the v1 CLI and local stdio API. See the [implementation plan](documents/implement_v1.md) for contracts and acceptance criteria.
 
 ## Build
 
@@ -15,7 +15,17 @@ Run `build.bat` from Windows. It defaults to `windows_x64`. The script builds wi
 | `build.bat linux_x64` | `dist/linux_x64/logictool` | LDC and Linux x64 cross toolchain |
 | `build.bat linux_arm64` | `dist/linux_arm64/logictool` | LDC and Linux ARM64 cross toolchain |
 
-Cross builds require a linker and system files configured for the selected target. The script does not install toolchains.
+The other target names are reserved by the build script. The current platform layer and executable entry point target Windows x64. The script does not install toolchains.
+
+After building, run `dist\windows_x64\logictool.exe --help`. To run the acceptance checks and performance measurements, use Python 3 and Git from the repository root.
+
+```sh
+python -B bench/acceptance.py
+python -B bench/regression.py
+python -B bench/measure.py 10000 --runs 20
+```
+
+Omit the size to exercise 10,000, 100,000 and 1,000,000 blocks. The harness uses disposable Git fixtures in `temp/` and writes JSON reports to `temp/benchmark-<size>.json`. It compares sample queries with an exhaustive scan before measuring a new process and a reused stdio session. The OS file cache stays enabled. Set `LOGICTOOL_PROFILE=1` to print ranking and freshness timings in microseconds on stderr for each search.
 
 ## Dependency policy
 
@@ -88,6 +98,7 @@ The example assumes the upsert returned revision 11 and the review returned 12. 
 | `debug [--feature <name>] [--id <id>]` | Export a PNG graph of logic nodes, full descriptions, and related scripts under `temp/debug/`. |
 | `checkpoint --if-revision N` | Mark a completed scan as ready and save its file snapshot. Only checkpoint after reviewing all changes. |
 | `remove <id>` | Delete a block and its index entries. Leave source files intact. |
+| `compact` | Rebuild live records and atomically replace the index while preserving its revision. |
 
 ### Splitting a feature
 
@@ -117,18 +128,20 @@ Each line in `temp/blocks.jsonl` is a complete record. Paths are relative to the
   "hits": [
     {
       "id": "inventory.world-drop",
+      "status": "verified",
       "title": "Drop an item on the map",
       "summary": "Spawn the item on the map before removing it from the grid.",
       "scriptCount": 2
     }
   ],
+  "warnings": [],
   "nextCursor": null
 }
 ```
 
 ## Local API design
 
-For repeated queries, start `logictool serve --stdio` once per project. Send one JSON request per line over stdin and read one response per line from stdout. The process keeps the index open between requests.
+For repeated queries, start `logictool serve --stdio` once per project. Send one JSON request per line over stdin and read one response per line from stdout. Each request reopens the committed index so the session sees other writers and compaction.
 
 ```json
 {"id":1,"method":"search","params":{"query":"inventory map","limit":5}}

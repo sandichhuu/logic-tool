@@ -1,6 +1,6 @@
 # logictool v1 implementation plan
 
-**Status** — Proposed specification. The current executable only prints its name. The examples below define the intended behavior of v1.
+**Status** — Implementation and acceptance plan for v1. The first implementation targets Windows x64. The examples below define the intended behavior.
 
 ## 1. Product and boundaries
 
