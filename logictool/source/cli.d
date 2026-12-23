@@ -16,7 +16,7 @@ struct Request
     Inspection[] inspected;
     bool writer()
     {
-        return method == "init" || method == "upsert" || method == "remove" || method == "review" ||
+        return method == "init" || method == "init-skills" || method == "upsert" || method == "remove" || method == "review" ||
                method == "checkpoint" || method == "rename" || method == "compact";
     }
 }
@@ -68,7 +68,7 @@ Request parameters(string method, Value* p)
     r.limit = method == "search" ? 10 : 100;
     switch (method)
     {
-        case "init", "status": p.fields(); break;
+        case "init", "init-skills", "status": p.fields(); break;
         case "changes": p.fields("cursor","limit","full"); break;
         case "show": p.fields("id"); break;
         case "debug": p.fields("id","feature"); break;

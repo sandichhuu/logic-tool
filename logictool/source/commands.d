@@ -18,13 +18,17 @@ void dispatch(ref Request r, ref Buffer result)
     if (r.method == "init") discover();
     if (r.writer) lockWriter();
     auto db = openIndex(r.writer);
-    if (!db.file && r.method != "status" && r.method != "init")
+    if (!db.file && r.method != "status" && r.method != "init" && r.method != "init-skills")
         fail("INDEX_MISSING","Run init before using this command.");
     if (r.conditional && r.expected != db.revision)
         fail("REVISION_CONFLICT",join("Expected revision ",decimal(r.expected),", found ",decimal(db.revision),"."));
     Buffer fields;
     switch (r.method)
     {
+        case "init-skills":
+            import skills;
+            initSkills(fields);
+            break;
         case "init", "status", "checkpoint":
             if (r.method == "init") initialize(db);
             if (r.method == "checkpoint") checkpoint(db);

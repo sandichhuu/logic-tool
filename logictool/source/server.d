@@ -15,7 +15,7 @@ extern(Windows) private void process(void*)
     if (!serving && (options.length == 0 || options.length == 1 && (options[0] == "--help" || options[0] == "help")))
     {
         print("Usage: logictool <command> [options] [--root <project>] [--json]\n"
-            ~ "  status | init | changes [--full] | checkpoint --if-revision N\n"
+            ~ "  status | init | init-skills | changes [--full] | checkpoint --if-revision N\n"
             ~ "  upsert --file <jsonl|-> | review --file <jsonl|-> --if-revision N\n"
             ~ "  search <query> [--feature <name>] [--path <script>] | show <id> | related <path>\n"
             ~ "  rename <from> <to> [--scope block|namespace] [--feature <name>] --if-revision N\n"

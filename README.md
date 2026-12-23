@@ -87,6 +87,7 @@ The example assumes the upsert returned revision 11 and the review returned 12. 
 | Command | Contract |
 | --- | --- |
 | `status` | Return the index state (`missing`, `partial`, or `ready`), revision, and block count. |
+| `init-skills` | Install or refresh bundled logictool files under `.agents/skills/`, `.claude/skills/` and `.cursor/skills/`. Append only missing instructions to `AGENTS.md`. Works before `init`. |
 | `init` | Create the project index if absent. Preserve existing records. |
 | `upsert --file <path or ->` | Stream one JSON block per line from a file or stdin. Insert or replace by ID. Use `--if-revision N` to reject stale writes. |
 | `search <query>` | Return ranked summaries. Filter by `--feature` or `--path`. Default to 10 hits and use `--cursor` for the next page. |

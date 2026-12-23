@@ -27,12 +27,12 @@ set "TMP=%work%"
 pushd "%work%" || exit /b 1
 if not "%target%"=="windows_x64" goto cross
 where dmd.exe >nul 2>&1 || goto missingDmd
-dmd.exe -m64 -betterC -O -release -inline -i -L/ENTRY:logicMain -L/SUBSYSTEM:CONSOLE -L/OPT:REF "-I=%source%" "-of=%binary%" "%source%\app.d"
+dmd.exe -m64 -betterC -O -release -inline -i -L/ENTRY:logicMain -L/SUBSYSTEM:CONSOLE -L/OPT:REF "-I=%source%" "-J=%root%skills" "-of=%binary%" "%source%\app.d"
 goto publish
 
 :cross
 where ldc2.exe >nul 2>&1 || goto missingLdc
-ldc2.exe -betterC -O3 -release -i "-I=%source%" "-mtriple=%triple%" "-of=%binary%" "%source%\app.d"
+ldc2.exe -betterC -O3 -release -i "-I=%source%" "-J=%root%skills" "-mtriple=%triple%" "-of=%binary%" "%source%\app.d"
 
 :publish
 if errorlevel 1 goto failed
