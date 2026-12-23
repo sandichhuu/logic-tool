@@ -4,6 +4,13 @@
 
 **Status** — The Windows x64 build implements the v1 CLI and local stdio API. See the [implementation plan](documents/implement_v1.md) for contracts and acceptance criteria.
 
+## Install
+
+1. Download [logictool.exe](https://github.com/sandichhuu/logic-tool/releases/tag/helloworld), then add it to your `PATH`.
+2. Open Antigravity, OpenCode, Codex, or a similar application, then type `init logictool`.
+
+Everything will be set up automatically, helping the agent understand the code better in future prompts, reducing incorrect code changes, and limiting reads of unrelated files.
+
 ## Build
 
 Run `build.bat` from Windows. It defaults to `windows_x64`. The script builds with `-betterC` and places intermediate files under `temp/build/<target>/`.
