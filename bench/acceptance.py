@@ -316,7 +316,7 @@ def exercise(root):
     print("Concurrent writers, server recovery, compaction and torn slots passed",flush=True)
 
 
-def history(root):
+def history(root, source):
     def check():
         scan = call(root,"changes")
         if scan["files"]:
@@ -329,10 +329,25 @@ def history(root):
         call(root,"checkpoint","--if-revision",str(empty["revision"]))
         return {row["path"] for row in scan["files"]}
 
+    source.mkdir()
+    root.mkdir()
+    git(source,"init","-q")
+    git(source,"config","user.name","LogicTool Acceptance")
+    git(source,"config","user.email","acceptance@example.invalid")
+    readme = source/"README.md"
+    readme.write_bytes(b"Initial contents\n")
+    (source/".gitignore").write_bytes(b"/.logictool/\n/temp/\n")
+    git(source,"add","README.md",".gitignore")
+    git(source,"commit","-qm","Add README")
+    initial = git(source,"rev-parse","HEAD").decode()
+    readme.write_bytes(b"Updated contents\n")
+    git(source,"add","README.md")
+    git(source,"commit","-qm","Update README")
+
     git(root,"init","-q")
     call(root,"init")
     check()
-    git(root,"fetch","-q",str(project),"HEAD")
+    git(root,"fetch","-q",str(source),"HEAD")
     git(root,"switch","--quiet","--detach","FETCH_HEAD")
     assert "README.md" in check()
     readme = root/"README.md"
@@ -341,7 +356,6 @@ def history(root):
     assert check() == {"README.md"}
     readme.write_bytes(original)
     assert check() == {"README.md"}
-    initial = git(root,"rev-list","--max-parents=0","HEAD").splitlines()[-1].decode()
     git(root,"switch","--quiet","--detach",initial)
     assert "README.md" in check()
     git(root,"switch","--quiet","--detach","FETCH_HEAD")
@@ -358,4 +372,5 @@ if __name__ == "__main__":
         root.mkdir()
         exercise(root)
     with tempfile.TemporaryDirectory(dir=project/"temp",prefix="history-") as folder:
-        history(Path(folder))
+        fixture = Path(folder)
+        history(fixture/"checkout", fixture/"source")
