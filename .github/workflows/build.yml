@@ -1,9 +1,9 @@
-name: Build and test
+name: Build and publish release
 
 on:
   push:
-  pull_request:
-  workflow_dispatch:
+    branches:
+      - release
 
 permissions:
   contents: read
@@ -14,6 +14,7 @@ env:
 jobs:
   build:
     name: ${{ matrix.target }}
+    if: ${{ !github.event.deleted }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 25
     strategy:
@@ -118,3 +119,33 @@ jobs:
           name: logictool-${{ matrix.target }}
           path: dist/${{ matrix.target }}.tar.gz
           if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-release-${{ github.sha }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: logictool-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create release for the tested commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="release-$GITHUB_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            printf 'Release %s already exists.\n' "$tag"
+            exit 0
+          fi
+          gh release create "$tag" release-assets/*.tar.gz \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "LogicTool ${GITHUB_SHA:0:12}" \
+            --notes "Automated release for commit $GITHUB_SHA."

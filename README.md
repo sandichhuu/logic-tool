@@ -26,7 +26,9 @@ Build from the repository root. All targets use D with `-betterC`. Build interme
 
 `build.bat` defaults to `windows_x64` and accepts `arm64` as an alias for `windows_arm64`. For either Linux target from Windows, set `LOGICTOOL_LINUX_CC` to a compiler driver configured with the matching Linux linker and sysroot before calling `build.bat`.
 
-The [GitHub Actions workflow](.github/workflows/build.yml) builds each target, runs the acceptance suite on its target architecture, and uploads the binary as an archive. To run the suite locally, use `python bench/acceptance.py <path-to-binary>`. The PNG debug command uses the built-in bitmap font on Linux and macOS, with placeholder glyphs for unsupported characters.
+The [GitHub Actions workflow](.github/workflows/build.yml) runs on pushes to the `release` branch. After all six targets pass acceptance, it publishes a GitHub Release tagged `release-<commit-sha>` with an archive for each target.
+
+To run the suite locally, use `python bench/acceptance.py <path-to-binary>`. The PNG debug command uses the built-in bitmap font on Linux and macOS, with placeholder glyphs for unsupported characters.
 
 ## Dependency policy
 
