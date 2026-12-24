@@ -45,7 +45,7 @@ jobs:
             binary: logictool.exe
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
 
@@ -114,7 +114,7 @@ jobs:
         shell: bash
         run: tar -czf "dist/${{ matrix.target }}.tar.gz" -C "dist/${{ matrix.target }}" "${{ matrix.binary }}"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: logictool-${{ matrix.target }}
           path: dist/${{ matrix.target }}.tar.gz
@@ -129,7 +129,7 @@ jobs:
     concurrency:
       group: publish-release-${{ github.sha }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: logictool-*
           path: release-assets

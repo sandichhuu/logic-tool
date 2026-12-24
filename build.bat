@@ -38,7 +38,7 @@ ldc2.exe -betterC -O3 -release -i "-gcc=%LOGICTOOL_LINUX_CC%" -L-lpthread "-I=%s
 goto publish
 
 :windowsArm
-ldc2.exe -betterC -O3 -release -i -L/ENTRY:logicMain -L/SUBSYSTEM:CONSOLE -L/OPT:REF "-I=%source%" "-J=%root%skills" "-mtriple=%triple%" "-of=%binary%" "%source%\app.d"
+ldc2.exe -betterC -O3 -release -i -Llibucrt.lib -L/ENTRY:logicMain -L/SUBSYSTEM:CONSOLE -L/OPT:REF "-I=%source%" "-J=%root%skills" "-mtriple=%triple%" "-of=%binary%" "%source%\app.d"
 
 :publish
 if errorlevel 1 goto failed
