@@ -67,7 +67,7 @@ __gshared string requestId;
 
 Value* lines(string path, ref size_t totalRows, ref size_t totalBytes)
 {
-    auto input = path == "-" ? GetStdHandle(-10) : openFile(path);
+    auto input = path == "-" ? standardInput() : openFile(path);
     Buffer pending;
     char[16384] chunk = void;
     auto rows = alloc!Value(1).ptr;

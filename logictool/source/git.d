@@ -36,16 +36,10 @@ private void initializeWorktree(Output probe)
 {
     if (!contains(probe.diagnostic,"not a git repository") || contains(probe.diagnostic,"Permission denied"))
         gitError(probe);
-    string parent = root;
-    while (parent.length >= 3)
+    for (auto parent = root; parent.length; parent = parentPath(parent))
     {
-        uint attr = GetFileAttributesW(nativePath(join(parent,"/.git")));
-        auto e = GetLastError();
-        if (attr != uint.max || (e != 2 && e != 3)) gitError(probe);
-        size_t i = parent.length;
-        while (i && parent[i-1] != '/') i--;
-        if (i <= 3) break;
-        parent = parent[0 .. i-1];
+        auto path = join(parent, parent[$-1] == '/' ? "" : "/", ".git");
+        if (attributes(path) != uint.max) gitError(probe);
     }
     checkedGit("init","--quiet");
     checkedGit("rev-parse","--show-toplevel");

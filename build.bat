@@ -32,7 +32,13 @@ goto publish
 
 :cross
 where ldc2.exe >nul 2>&1 || goto missingLdc
-ldc2.exe -betterC -O3 -release -i "-I=%source%" "-J=%root%skills" "-mtriple=%triple%" "-of=%binary%" "%source%\app.d"
+if "%target%"=="windows_arm64" goto windowsArm
+if not defined LOGICTOOL_LINUX_CC goto missingLinuxLinker
+ldc2.exe -betterC -O3 -release -i "-gcc=%LOGICTOOL_LINUX_CC%" -L-lpthread "-I=%source%" "-J=%root%skills" "-mtriple=%triple%" "-of=%binary%" "%source%\app.d"
+goto publish
+
+:windowsArm
+ldc2.exe -betterC -O3 -release -i -L/ENTRY:logicMain -L/SUBSYSTEM:CONSOLE -L/OPT:REF "-I=%source%" "-J=%root%skills" "-mtriple=%triple%" "-of=%binary%" "%source%\app.d"
 
 :publish
 if errorlevel 1 goto failed
@@ -49,6 +55,10 @@ goto failed
 
 :missingLdc
 echo Install LDC and configure a linker and system files for %triple%. 1>&2
+goto failed
+
+:missingLinuxLinker
+echo Set LOGICTOOL_LINUX_CC to a C compiler driver with the Linux target linker and sysroot. 1>&2
 
 :failed
 popd

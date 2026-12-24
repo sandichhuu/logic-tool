@@ -2,7 +2,7 @@
 
 **logictool** is a CLI that helps AI agents find the code behind a product feature. It keeps a searchable map of the project's behavior in a local file, `.logictool/index.bin`. An agent can look up a feature, read a short description, and open the relevant scripts without spending tokens exploring the whole repository again.
 
-**Status** — The Windows x64 build implements the v1 CLI and local stdio API. See the [implementation plan](documents/implement_v1.md) for contracts and acceptance criteria.
+**Status** — LogicTool implements the v1 CLI and local stdio API. See the [implementation plan](documents/implement_v1.md) for contracts and acceptance criteria.
 
 ## Install
 
@@ -13,26 +13,20 @@ Everything will be set up automatically, helping the agent understand the code b
 
 ## Build
 
-Run `build.bat` from Windows. It defaults to `windows_x64`. The script builds with `-betterC` and places intermediate files under `temp/build/<target>/`.
+Build from the repository root. All targets use D with `-betterC`. Build intermediates go under `temp/build/<target>/` and binaries go under `dist/<target>/`. Git is required at runtime.
 
-| Command | Output | Required toolchain |
+| Command | Binary | Build tools |
 | --- | --- | --- |
-| `build.bat windows_x64` | `dist/windows_x64/logictool.exe` | DMD and Windows x64 linker |
-| `build.bat windows_arm64` or `build.bat arm64` | `dist/windows_arm64/logictool.exe` | LDC and Windows ARM64 tools |
-| `build.bat linux_x64` | `dist/linux_x64/logictool` | LDC and Linux x64 cross toolchain |
-| `build.bat linux_arm64` | `dist/linux_arm64/logictool` | LDC and Linux ARM64 cross toolchain |
+| `build.bat windows_x64` | `dist/windows_x64/logictool.exe` | DMD and a Windows x64 linker |
+| `build.bat windows_arm64` | `dist/windows_arm64/logictool.exe` | LDC and MSVC tools and SDK configured for ARM64 |
+| `sh build.sh linux_x64` | `dist/linux_x64/logictool` | LDC and a native x64 Linux toolchain (glibc) |
+| `sh build.sh linux_arm64` | `dist/linux_arm64/logictool` | LDC and a native ARM64 Linux toolchain (glibc) |
+| `sh build.sh macos_x64` | `dist/macos_x64/logictool` | LDC and Xcode Command Line Tools on Intel macOS |
+| `sh build.sh macos_arm64` | `dist/macos_arm64/logictool` | LDC and Xcode Command Line Tools on Apple Silicon |
 
-The other target names are reserved by the build script. The current platform layer and executable entry point target Windows x64. The script does not install toolchains.
+`build.bat` defaults to `windows_x64` and accepts `arm64` as an alias for `windows_arm64`. For either Linux target from Windows, set `LOGICTOOL_LINUX_CC` to a compiler driver configured with the matching Linux linker and sysroot before calling `build.bat`.
 
-After building, run `dist\windows_x64\logictool.exe --help`. To run the acceptance checks and performance measurements, use Python 3 and Git from the repository root.
-
-```sh
-python -B bench/acceptance.py
-python -B bench/regression.py
-python -B bench/measure.py 10000 --runs 20
-```
-
-Omit the size to exercise 10,000, 100,000 and 1,000,000 blocks. The harness uses disposable Git fixtures in `temp/` and writes JSON reports to `temp/benchmark-<size>.json`. It compares sample queries with an exhaustive scan before measuring a new process and a reused stdio session. The OS file cache stays enabled. Set `LOGICTOOL_PROFILE=1` to print ranking and freshness timings in microseconds on stderr for each search.
+The [GitHub Actions workflow](.github/workflows/build.yml) builds each target, runs the acceptance suite on its target architecture, and uploads the binary as an archive. To run the suite locally, use `python bench/acceptance.py <path-to-binary>`. The PNG debug command uses the built-in bitmap font on Linux and macOS, with placeholder glyphs for unsupported characters.
 
 ## Dependency policy
 

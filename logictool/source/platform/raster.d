@@ -3,52 +3,62 @@ import memory;
 import json;
 import platform.os;
 
-private struct Bitmap
+version (Windows)
 {
-    uint size = 40;
-    int width, height;
-    ushort planes = 1, depth = 32;
-    uint compression, bytes, x, y, colors, important;
-}
-private struct Extent { int width, height; }
-private extern(Windows)
-{
-    Handle CreateCompatibleDC(Handle);
-    Handle CreateDIBSection(Handle,Bitmap*,uint,void**,Handle,uint);
-    Handle SelectObject(Handle,Handle);
-    Handle CreateFontW(int,int,int,int,int,uint,uint,uint,uint,uint,uint,uint,uint,Wide);
-    int DeleteObject(Handle);
-    int DeleteDC(Handle);
-    int TextOutW(Handle,int,int,Wide,int);
-    int SetBkMode(Handle,int);
-    uint SetTextColor(Handle,uint);
-    int GetTextExtentExPointW(Handle,Wide,int,int,int*,int*,Extent*);
-    int GdiFlush();
-}
-__gshared Handle dc, normal, bold, bitmap;
+    import platform.windows;
+    private struct Bitmap
+    {
+        uint size = 40;
+        int width, height;
+        ushort planes = 1, depth = 32;
+        uint compression, bytes, x, y, colors, important;
+    }
+    private struct Extent { int width, height; }
+    private extern(Windows)
+    {
+        Handle CreateCompatibleDC(Handle);
+        Handle CreateDIBSection(Handle,Bitmap*,uint,void**,Handle,uint);
+        Handle SelectObject(Handle,Handle);
+        Handle CreateFontW(int,int,int,int,int,uint,uint,uint,uint,uint,uint,uint,uint,Wide);
+        int DeleteObject(Handle);
+        int DeleteDC(Handle);
+        int TextOutW(Handle,int,int,Wide,int);
+        int SetBkMode(Handle,int);
+        uint SetTextColor(Handle,uint);
+        int GetTextExtentExPointW(Handle,Wide,int,int,int*,int*,Extent*);
+        int GdiFlush();
+    }
+    __gshared Handle dc, normal, bold, bitmap;
 
-void releaseCanvas()
-{
-    if (dc) DeleteDC(dc);
-    if (bitmap) DeleteObject(bitmap);
-    if (normal) DeleteObject(normal);
-    if (bold) DeleteObject(bold);
-    dc = bitmap = normal = bold = null;
+    void releaseCanvas()
+    {
+        version (Windows) if (dc) DeleteDC(dc);
+        if (bitmap) DeleteObject(bitmap);
+        if (normal) DeleteObject(normal);
+        if (bold) DeleteObject(bold);
+        dc = bitmap = normal = bold = null;
+    }
+    void setupCanvas()
+    {
+        dc = CreateCompatibleDC(null);
+        normal = CreateFontW(-19,0,0,0,400,0,0,0,1,0,0,4,0,"Segoe UI"w.ptr);
+        bold = CreateFontW(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI"w.ptr);
+        if (!dc || !normal || !bold) releaseCanvas();
+        if (dc) SetBkMode(dc,1);
+    }
 }
-void setupCanvas()
+else
 {
-    dc = CreateCompatibleDC(null);
-    normal = CreateFontW(-19,0,0,0,400,0,0,0,1,0,0,4,0,"Segoe UI"w.ptr);
-    bold = CreateFontW(-20,0,0,0,700,0,0,0,1,0,0,4,0,"Segoe UI"w.ptr);
-    if (!dc || !normal || !bold) releaseCanvas();
-    if (dc) SetBkMode(dc,1);
+    void releaseCanvas() {}
+    void setupCanvas() {}
 }
+
 size_t fit(string text, int width, bool strong)
 {
     size_t limit = boundary(text,cast(size_t)width*4);
     auto mark = used;
     scope(exit) used = mark;
-    if (dc)
+    version (Windows) if (dc)
     {
         SelectObject(dc,strong ? bold : normal);
         auto w = utf16(text[0 .. limit]);
@@ -87,7 +97,7 @@ struct Raster
     void create(int w,int h)
     {
         width = w; height = h;
-        if (dc)
+        version (Windows) if (dc)
         {
             Bitmap spec;
             spec.width = w; spec.height = -h;
@@ -111,7 +121,7 @@ struct Raster
     }
     void text(int x,int y,string s,uint color,bool strong = false)
     {
-        if (dc)
+        version (Windows) if (dc)
         {
             auto mark = used;
             auto w = utf16(s);
@@ -140,5 +150,5 @@ struct Raster
             x += 12;
         }
     }
-    void finish() { if (dc) GdiFlush(); }
+    void finish() { version (Windows) if (dc) GdiFlush(); }
 }

@@ -2,8 +2,8 @@ import concurrent.futures
 import json
 import os
 import mmap
-import msvcrt
-import ctypes
+import platform
+import sys
 from pathlib import Path
 import struct
 import subprocess
@@ -11,7 +11,13 @@ import tempfile
 import zlib
 
 project = Path(__file__).resolve().parents[1]
-exe = project / "dist/windows_x64/logictool.exe"
+system = {"Windows": "windows", "Linux": "linux", "Darwin": "macos"}[platform.system()]
+machine = platform.machine().lower()
+arch = "arm64" if machine in {"aarch64", "arm64"} else "x64"
+binary = "logictool.exe" if system == "windows" else "logictool"
+exe = project / "dist" / f"{system}_{arch}" / binary
+if __name__ == "__main__" and len(sys.argv) > 1:
+    exe = Path(sys.argv[1]).resolve()
 
 
 def encode(value):
@@ -43,6 +49,12 @@ def files(scan):
 
 
 def open_reader(path):
+    if os.name != "nt":
+        return path.open("rb")
+
+    import ctypes
+    import msvcrt
+
     create = ctypes.windll.kernel32.CreateFileW
     create.restype = ctypes.c_void_p
     handle = create(str(path),0x80000000,7,None,3,128,None)

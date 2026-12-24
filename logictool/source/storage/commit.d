@@ -134,7 +134,7 @@ struct Publication
             check.file = file;
             check.parse();
             foreach (ref s; check.segments) s.check(s.start,s.length);
-            UnmapViewOfFile(views.data[--views.length]);
+            unmapLastFile();
             close(file);
             publish(temporary,indexPath());
         }

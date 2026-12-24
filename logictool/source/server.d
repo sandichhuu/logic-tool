@@ -10,7 +10,7 @@ private __gshared string[] options;
 private __gshared string input;
 private __gshared bool oversize;
 
-extern(Windows) private void process(void*)
+private void process()
 {
     if (!serving && (options.length == 0 || options.length == 1 && (options[0] == "--help" || options[0] == "help")))
     {
@@ -24,7 +24,7 @@ extern(Windows) private void process(void*)
             ~ "  remove <id> | compact | debug [--feature <name>] [--id <id>] | serve --stdio\n"
             ~ "Use --limit N and --cursor TOKEN to page through changes, search and related.\n"
             ~ "Use --inspected <jsonl|-> and --if-revision N to refresh changed scripts.\n");
-        SwitchToFiber(supervisor);
+        return;
     }
     if (oversize) tooLarge();
     Request req = serving ? api(input) : commandLine(options);
@@ -37,20 +37,17 @@ extern(Windows) private void process(void*)
         response.put('\n');
         print(response.str);
     }
-    SwitchToFiber(supervisor);
 }
 private int execute()
 {
-    requestId = errorCode = errorMessage = gitPath = null;
+    requestId = errorCode = errorMessage = null;
     errorRow = 0;
-    auto fiber = CreateFiber(0, &process, null);
-    if (!fiber) return 5;
     requestActive = true;
-    SwitchToFiber(fiber);
+    auto ran = runRequest(&process);
     requestActive = false;
-    DeleteFiber(fiber);
     releaseCanvas();
     cleanup();
+    if (!ran) return 5;
     if (!errorCode.length) return 0;
     Buffer b;
     if (serving || jsonMode)
@@ -87,7 +84,7 @@ int run(string[] args)
     while (true)
     {
         uint n;
-        if (!ReadFile(GetStdHandle(-10),chunk.ptr,cast(uint)chunk.length,&n,null) && GetLastError() != 109) return 5;
+        if (!readInput(chunk[], n)) return 5;
         foreach (c; chunk[0 .. n])
         {
             if (c != '\n')

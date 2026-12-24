@@ -1,22 +1,20 @@
 module memory;
-import platform.windows;
+import platform.execution;
 
 enum MiB = 1024 * 1024;
 enum maxScratch = 768 * MiB;
 __gshared ubyte* base;
 __gshared size_t used, committed;
 __gshared bool requestActive;
-__gshared Handle supervisor;
 __gshared string errorCode, errorMessage;
 __gshared size_t errorRow;
 
 noreturn fail(string code, string message)
 {
-    if (!requestActive) ExitProcess(5);
+    if (!requestActive) exitProcess(5);
     errorCode = code;
     errorMessage = message;
-    SwitchToFiber(supervisor);
-    for (;;) {}
+    abortRequest();
 }
 
 noreturn invalidInput(string message) { fail("INVALID_INPUT", message); }
@@ -25,16 +23,15 @@ noreturn tooLarge() { fail("BATCH_TOO_LARGE", "Request exceeds the batch limit."
 
 void startMemory()
 {
-    base = cast(ubyte*) VirtualAlloc(null, maxScratch, 0x2000, 4);
-    supervisor = ConvertThreadToFiber(null);
-    if (!base || !supervisor) ExitProcess(5);
+    base = reserveMemory(maxScratch);
+    if (!base) exitProcess(5);
 }
 
 void resetMemory(size_t mark)
 {
     used = mark;
     size_t keep = (mark + MiB - 1) & ~size_t(MiB - 1);
-    if (committed > keep && VirtualFree(base + keep, committed - keep, 0x4000))
+    if (committed > keep && discardMemory(base + keep, committed - keep))
         committed = keep;
 }
 
@@ -49,7 +46,7 @@ T[] alloc(T)(size_t n)
     if (used > committed)
     {
         size_t end = (used + MiB - 1) & ~size_t(MiB - 1);
-        if (!VirtualAlloc(base + committed, end - committed, 0x1000, 4))
+        if (!commitMemory(base + committed, end - committed))
             fail("IO_ERROR", "Cannot allocate request memory.");
         committed = end;
     }
