@@ -174,3 +174,14 @@ Method names match the CLI commands. Use camelCase for parameters such as `ifRev
 - **Bound index growth.** Periodically merge batches into a temporary file, discard superseded records and deleted IDs, then atomically replace the index. Keep the previous file available to active readers until they finish.
 
 To evaluate performance, measure cold and warm search latency at the 50th and 95th percentiles, indexing throughput, and disk usage at 10,000, 100,000, and 1,000,000 blocks. Include common keywords, rare terms, and exact path lookups.
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=sandichhuu%2Flogic-tool&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=sandichhuu/logic-tool&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=sandichhuu/logic-tool&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=sandichhuu/logic-tool&type=date&legend=top-left" />
+ </picture>
+</a>
+
