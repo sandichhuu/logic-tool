@@ -19,6 +19,7 @@ extern(Windows) private void process(void*)
             ~ "  upsert --file <jsonl|-> | lint --file <jsonl|-> | review --file <jsonl|-> --if-revision N\n"
             ~ "  search <query> [--feature <name>] [--path <script>] [--select <fields>]\n"
             ~ "  show <id> | show --ids <id,...> | related <path>\n"
+            ~ "  show <id> --start-line <N> [--line-count <N>] [--script <path>]\n"
             ~ "  rename <from> <to> [--scope block|namespace] [--feature <name>] --if-revision N\n"
             ~ "  remove <id> | compact | debug [--feature <name>] [--id <id>] | serve --stdio\n"
             ~ "Use --limit N and --cursor TOKEN to page through changes, search and related.\n"

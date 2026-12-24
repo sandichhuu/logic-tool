@@ -159,6 +159,46 @@ void search(ref Index db, ref Request req, ref Buffer result)
     }
     ranking.page.finish(result,more,more ? hits[$-1].key : Key.init);
 }
+private void emitExcerpt(ref Request req, ref Block block, ref Buffer result)
+{
+    auto path = req.script;
+    if (!path.length && block.scripts.length == 1) path = block.scripts[0];
+    bool indexed;
+    foreach (script; block.scripts) if (script == path) indexed = true;
+    if (!indexed) invalidInput("Specify an indexed script with --script.");
+    if (!regular(path)) changed(path);
+    auto file = openFile(local(path),false,false,true);
+    if (!file) changed(path);
+    auto beforeRead = info(file);
+    Buffer excerpt;
+    char[16384] chunk = void;
+    size_t lines;
+    ulong line = 1;
+    while (lines < req.lineCount)
+    {
+        auto count = read(file,chunk[]);
+        if (!count) break;
+        foreach (c; chunk[0 .. count])
+        {
+            if (line >= req.startLine)
+            {
+                if (excerpt.length == 16*1024) invalidInput("Excerpt exceeds 16 KiB. Request fewer lines.");
+                excerpt.put(c);
+                if (c == '\n' && ++lines == req.lineCount) break;
+            }
+            if (c == '\n') line++;
+        }
+    }
+    auto afterRead = info(file);
+    close(file);
+    if (beforeRead.length != afterRead.length || beforeRead.stamp != afterRead.stamp) changed(path);
+    if (excerpt.length && excerpt.str[$-1] != '\n') lines++;
+    if (!validUtf8(excerpt.str)) invalidInput("Excerpt must be UTF-8 text.");
+    result.add(",\"path\":"); result.quoted(path);
+    result.add(",\"startLine\":"); result.num(req.startLine);
+    result.add(",\"lineCount\":"); result.num(lines);
+    result.add(",\"content\":"); result.quoted(excerpt.str);
+}
 void show(ref Index db, ref Request req, ref Buffer result)
 {
     auto ids = req.ids.length ? req.ids : (&req.id)[0 .. 1];
@@ -173,6 +213,14 @@ void show(ref Index db, ref Request req, ref Buffer result)
     }
     freshness.verify(db);
     Vec!string warnings;
+    if (req.startLine)
+    {
+        auto block = &blocks[0];
+        result.add(",\"id\":"); result.quoted(block.id);
+        if (freshness.status(result,block.id,block.scripts,warnings)) emitExcerpt(req,*block,result);
+        result.emitWarnings(warnings.items);
+        return;
+    }
     if (req.ids.length) result.add(",\"blocks\":[");
     foreach (i,ref b; blocks)
     {

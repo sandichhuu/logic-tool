@@ -100,6 +100,7 @@ The example assumes the upsert returned revision 11 and the review returned 12. 
 | `lint --file <path or ->` | Validate JSONL using the upsert schema without opening the index. Return `checked` and advisory `warnings` for duplicate keywords, descriptions starting with their title, and matching descriptions. For descriptions in the same feature with at least six words and at most 512 normalized bytes, also report pairs one word apart. Comparisons fold ASCII case and normalize ASCII separators. Warnings alone exit successfully. |
 | `search <query>` | Return ranked summaries. Filter by `--feature` or `--path`. Default to 10 hits and use `--cursor` for the next page. Use `--select id,scripts` to retrieve paths in the same call. Select from `id,title,summary,scriptCount,scripts`. Status, changed paths for deprecated hits, warnings and pagination are independent of field selection. |
 | `show <id>` | Return the complete block, including keywords and scripts. Use `show --ids <id,...>` for up to 32 distinct IDs in input order at one revision. The `blocks` array contains `{block,status,changedPaths?}` entries with shared top-level `warnings`. An unknown ID fails the batch with `BLOCK_MISSING`. |
+| `show <id> --start-line <N>` | Return the block ID, freshness, and a UTF-8 source excerpt from a 1-based start line. Set `--script <path>` when the block has multiple scripts. Use `--line-count <N>` for 1 to 200 lines (default 40). The excerpt is limited to 16 KiB. The response gives `path`, `startLine`, actual `lineCount`, and `content` for a verified block. A deprecated block returns its changed paths and warning. |
 | `related <path>` | Find every block referencing a project-relative script path. |
 | `changes` | Compare Git changes against reviewed file versions, including committed, staged, unstaged, and untracked files. Return affected block IDs. |
 | `review --file <path-or-dash> --if-revision N` | Record inspected paths and versions so the next prompt can resume unfinished work. |
@@ -157,6 +158,7 @@ For repeated queries, start `logictool serve --stdio` once per project. Send one
 {"id":2,"method":"show","params":{"id":"inventory.world-drop"}}
 {"id":3,"method":"related","params":{"path":"src/WorldDrop.cs"}}
 {"id":4,"method":"search","params":{"query":"inventory map","select":["id","scripts"]}}
+{"id":7,"method":"show","params":{"id":"inventory.world-drop","script":"src/InventoryDrop.cs","startLine":30,"lineCount":25}}
 {"id":5,"method":"show","params":{"ids":["inventory.grid-move","inventory.world-drop"]}}
 {"id":6,"method":"lint","params":{"blocks":[{"id":"inventory.world-drop","feature":"Inventory","title":"Drop item on map","description":"Spawn before removing from grid.","keywords":["drag"],"scripts":["src/WorldDrop.cs"]}]}}
 ```

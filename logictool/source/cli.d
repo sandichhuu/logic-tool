@@ -14,6 +14,8 @@ enum SearchField : uint
 struct Request
 {
     string method, id, query, path, feature, from, to, cursor;
+    string script;
+    size_t startLine, lineCount;
     string[] ids;
     uint searchFields = SearchField.defaults;
     bool namespace, full, conditional;
@@ -110,7 +112,7 @@ Request parameters(string method, Value* p)
     {
         case "init", "init-skills", "status": p.fields(); break;
         case "changes": p.fields("cursor","limit","full"); break;
-        case "show": p.fields("id","ids"); break;
+        case "show": p.fields("id","ids","script","startLine","lineCount"); break;
         case "debug": p.fields("id","feature"); break;
         case "search": p.fields("query","feature","path","limit","cursor","select"); break;
         case "related": p.fields("path","limit","cursor"); break;
@@ -129,6 +131,18 @@ Request parameters(string method, Value* p)
         foreach (id; r.ids) checkId(id);
     }
     else if (p.find("id") || method == "show" || method == "remove") r.id = checkId(p.text("id",128));
+    if (p.find("script") || p.find("startLine") || p.find("lineCount"))
+    {
+        if (r.ids.length || !p.find("startLine"))
+            invalidInput("Source excerpts require one block ID and a start line.");
+        if (p.find("script")) r.script = normalize(p.text("script",4096));
+        auto start = number(p.require("startLine",'#').raw);
+        auto count = p.find("lineCount") ? number(p.require("lineCount",'#').raw) : 40;
+        if (!start || start > uint.max || !count || count > 200)
+            invalidInput("Expected a positive 32-bit start line and a line count between 1 and 200.");
+        r.startLine = cast(size_t)start;
+        r.lineCount = cast(size_t)count;
+    }
     if (p.find("path") || method == "related") r.path = normalize(p.text("path",4096));
     if (method == "search") r.query = p.text("query",4096);
     if (auto select = p.find("select"))
@@ -244,9 +258,11 @@ Request commandLine(string[] args)
                     dir = v.value;
                     continue;
                 }
-                if (a == "--limit" || a == "--if-revision")
+                if (a == "--limit" || a == "--if-revision" || a == "--start-line" || a == "--line-count")
                 {
                     if (a == "--if-revision") v.key = "ifRevision";
+                    if (a == "--start-line") v.key = "startLine";
+                    if (a == "--line-count") v.key = "lineCount";
                     v.kind = '#';
                     v.raw = v.value;
                 }
@@ -259,7 +275,7 @@ Request commandLine(string[] args)
                     v.key = a == "--inspected" ? "inspected" : method == "review" ? "files" : "blocks";
                 }
                 else if (a != "--feature" && a != "--path" && a != "--scope" && a != "--cursor" &&
-                         a != "--id" && a != "--ids" && a != "--select")
+                         a != "--id" && a != "--ids" && a != "--select" && a != "--script")
                     invalidInput("Unknown flag.");
             }
         }

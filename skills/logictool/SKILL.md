@@ -13,6 +13,7 @@ Run from project root or use `--root <project>` throughout. Use project `temp/` 
 - State `missing`: reuse enclosing Git worktree or `git init` at project root if none, then `init`. Never stage/commit for index work. New/`partial`: resume via `changes`, prioritizing the request. Read source and upsert missing behaviors as you verify them.
 - `search "<terms>" --limit 5` uses AND. On miss, try fewer terms/aliases, then read source directly. `show <id>` opens a block. `related <path>` finds blocks sharing a script. Read source before editing.
 - Use `search "<terms>" --limit 5 --select id,scripts` when you only need source paths. Use `show --ids <id,...>` to open multiple blocks in one call.
+- For a known block and line range, use `show <id> --start-line <N> --line-count <N>` to read just those source lines. Add `--script <path>` when the block has multiple scripts. Start lines are 1-based and the default count is 40. The response includes the actual line count.
 - `deprecated` in warnings or hit statuses (including direct lookups): pause, save query/filters, sync all affected blocks across pages, then repeat from page one. Resume only when clear. On failure report IDs and blocker.
 
 ## Follow-up edits
