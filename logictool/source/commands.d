@@ -15,6 +15,12 @@ import graph;
 
 void dispatch(ref Request r, ref Buffer result)
 {
+    if (r.method == "lint")
+    {
+        import index.lint;
+        lint(r.blocks,result);
+        return;
+    }
     if (r.method == "init") discover();
     if (r.writer) lockWriter();
     auto db = openIndex(r.writer);
@@ -40,7 +46,7 @@ void dispatch(ref Request r, ref Buffer result)
         case "compact": compact(db,fields); break;
         case "changes": changes(db,r,fields); break;
         case "search", "related": search(db,r,fields); break;
-        case "show": show(db,r.id,fields); break;
+        case "show": show(db,r,fields); break;
         case "upsert", "remove":
             auto counts = update(db,r);
             if (r.method == "remove") fields.add(",\"removed\":1");

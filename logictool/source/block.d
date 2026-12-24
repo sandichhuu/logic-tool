@@ -106,7 +106,7 @@ bool regular(string path)
     scope(exit) used = mark;
     return path == canonicalFile(path);
 }
-string[] list(Value* row, bool scripts)
+string[] list(Value* row, bool scripts, bool preserveDuplicates = false)
 {
     auto v = row.require(scripts ? "scripts" : "keywords", '[');
     if (scripts ? !v.count || v.count > 256 : v.count > 64) invalidInput("Invalid array size.");
@@ -117,14 +117,15 @@ string[] list(Value* row, bool scripts)
         if (p.kind != '"' || !p.value.length || p.value.length > (scripts ? 4096 : 128))
             invalidInput("Invalid script or keyword.");
         auto s = scripts ? normalize(p.value) : p.value;
-        if (!seen.get(s)) { seen.entry(s) = true; result.add(s); }
+        if (preserveDuplicates) result.add(s);
+        else if (!seen.get(s)) { seen.entry(s) = true; result.add(s); }
     }
     return result.items;
 }
-Block parseBlock(Value* row)
+Block parseBlock(Value* row, bool preserveKeywords = false)
 {
     if (row.raw.length > 256*1024) invalidInput("Block exceeds 256 KiB.");
     row.fields("id", "feature", "title", "description", "keywords", "scripts");
     return Block(checkId(row.text("id",128)), row.text("feature",256), row.text("title",512),
-                 row.text("description",16384), list(row,false), list(row,true));
+                 row.text("description",16384), list(row,false,preserveKeywords), list(row,true));
 }

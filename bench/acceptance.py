@@ -95,6 +95,19 @@ def exercise(root):
 
     assert run("status")["state"] == "missing"
     assert not list(root.iterdir())
+    lint_rows = [
+        dict(block("lint.first",["one.d"], "Move item", ["Drag","drag"]),
+             description="Move item after the target is verified."),
+        dict(block("lint.second",["two.d"]),description="MOVE ITEM after the target is verified!"),
+        dict(block("lint.third",["three.d"]),description="Move item before the target is verified."),
+    ]
+    lint = run("lint","--file","-",rows=lint_rows)
+    assert lint["checked"] == 3
+    assert {warning["code"] for warning in lint["warnings"]} == {
+        "duplicate_keyword","repeated_title","duplicate_description","similar_description"
+    }
+    assert run("lint","--file","-",rows=[lint_rows[0],{}],code=2)["error"]["line"] == 2
+    assert not list(root.iterdir())
     assert run("init",env=dict(os.environ,PATH=""),code=6)["error"]["code"] == "GIT_UNAVAILABLE"
     assert not list(root.iterdir())
     run("debug", code=3)
@@ -147,6 +160,14 @@ def exercise(root):
         args = ["--cursor", page["nextCursor"]]
     assert ids == sorted([grid["id"], world["id"], extra["id"]])
     token = run("search","drag","--limit","1")["nextCursor"]
+    projected = run("search","drag","--select","id,scripts","--limit","1","--cursor",token)
+    assert projected["hits"] == [{"id":ids[1],"status":"verified","scripts":[a,b]}]
+    run("search","drag","--select","id,unknown",code=2)
+    batch_ids = [world["id"],grid["id"]]
+    batch = run("show","--ids",",".join(batch_ids))
+    assert [entry["block"]["id"] for entry in batch["blocks"]] == batch_ids
+    assert all(entry["status"] == "verified" for entry in batch["blocks"])
+    run("show","--ids",grid["id"]+",unknown",code=3)
     assert run("search","DRAG drag","--limit","1","--cursor",token)["hits"][0]["id"] == ids[1]
     run("search","other","--limit","1","--cursor",token,code=4)
     run("search", "drag", "--cursor", "1234", code=2)
@@ -166,6 +187,12 @@ def exercise(root):
     stale = run("search", "drag", "--path", a)
     assert len(stale["warnings"][0]["blockIds"]) == 2
     assert all("summary" not in hit for hit in stale["hits"])
+    projected = run("search","drag","--path",a,"--select","scripts")
+    assert projected["hits"] == [{"status":"deprecated","changedPaths":[a]}] * 2
+    assert projected["warnings"] == stale["warnings"]
+    batch = run("show","--ids",",".join(batch_ids))
+    assert all(entry["changedPaths"] == [a] for entry in batch["blocks"])
+    assert set(batch["warnings"][0]["blockIds"]) == set(batch_ids)
     versions = files(run("changes"))
     assert (root/a).read_text() == "edited"
     grid["description"] = "Edited placement."
@@ -236,6 +263,12 @@ def exercise(root):
         assert send(b"{")["id"] is None
         request = encode(dict(id=4,method="status",params={}))
         rev = send(request)["result"]["revision"]
+        assert send(encode(dict(id=5,method="lint",params={"blocks":lint_rows})))["result"] == lint
+        selected = send(encode(dict(id=6,method="search",params={"query":"inventory","select":["scripts"]})))
+        assert selected["result"] == run("search","inventory","--select","scripts")
+        player_ids = ["player.world-drop","player.grid"]
+        shown = send(encode(dict(id=7,method="show",params={"ids":player_ids})))
+        assert shown["result"] == run("show","--ids",",".join(player_ids))
         def write(i):
             cmd = [exe,"remove",["player.grid","player.world-drop"][i],"--root",root,"--json","--if-revision",str(rev)]
             return subprocess.run(cmd,capture_output=True).returncode

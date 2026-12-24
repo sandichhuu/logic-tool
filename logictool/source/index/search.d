@@ -127,12 +127,30 @@ void search(ref Index db, ref Request req, ref Buffer result)
         foreach (i,ref s; summaries)
         {
             if (i) result.put(',');
-            result.add("{\"id\":"); result.quoted(s.id);
-            if (freshness.status(result,s.id,s.paths,warnings))
+            result.put('{');
+            bool includeId = (req.searchFields & SearchField.id) != 0;
+            if (includeId)
             {
-                result.add(",\"title\":"); result.quoted(s.title);
-                result.add(",\"summary\":"); result.quoted(s.summary);
-                result.add(",\"scriptCount\":"); result.num(s.paths.length);
+                result.add("\"id\":"); result.quoted(s.id);
+            }
+            if (freshness.status(result,s.id,s.paths,warnings,includeId))
+            {
+                if (req.searchFields & SearchField.title)
+                {
+                    result.add(",\"title\":"); result.quoted(s.title);
+                }
+                if (req.searchFields & SearchField.summary)
+                {
+                    result.add(",\"summary\":"); result.quoted(s.summary);
+                }
+                if (req.searchFields & SearchField.scriptCount)
+                {
+                    result.add(",\"scriptCount\":"); result.num(s.paths.length);
+                }
+                if (req.searchFields & SearchField.scripts)
+                {
+                    result.add(",\"scripts\":"); result.array(s.paths);
+                }
             }
             result.put('}');
         }
@@ -141,17 +159,33 @@ void search(ref Index db, ref Request req, ref Buffer result)
     }
     ranking.page.finish(result,more,more ? hits[$-1].key : Key.init);
 }
-void show(ref Index db, string id, ref Buffer result)
+void show(ref Index db, ref Request req, ref Buffer result)
 {
-    auto n = db.resolve(id);
-    if (!n) fail("BLOCK_MISSING","Unknown block ID.");
-    auto b = db.record(n).read();
+    auto ids = req.ids.length ? req.ids : (&req.id)[0 .. 1];
+    auto blocks = alloc!Block(ids.length);
     Freshness freshness;
-    freshness.include(b.scripts);
+    foreach (i,id; ids)
+    {
+        auto n = db.resolve(id);
+        if (!n) fail("BLOCK_MISSING",req.ids.length ? join("Unknown block ID: ",id,".") : "Unknown block ID.");
+        blocks[i] = db.record(n).read();
+        freshness.include(blocks[i].scripts);
+    }
     freshness.verify(db);
     Vec!string warnings;
-    result.add(",\"block\":");
-    b.emit(result);
-    freshness.status(result,id,b.scripts,warnings);
+    if (req.ids.length) result.add(",\"blocks\":[");
+    foreach (i,ref b; blocks)
+    {
+        if (req.ids.length)
+        {
+            if (i) result.put(',');
+            result.add("{\"block\":");
+        }
+        else result.add(",\"block\":");
+        b.emit(result);
+        freshness.status(result,b.id,b.scripts,warnings);
+        if (req.ids.length) result.put('}');
+    }
+    if (req.ids.length) result.put(']');
     result.emitWarnings(warnings.items);
 }

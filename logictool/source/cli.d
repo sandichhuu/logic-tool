@@ -6,9 +6,16 @@ import platform.os;
 
 enum maxBatch = 8 * MiB;
 struct Inspection { string path, version_; }
+enum SearchField : uint
+{
+    id = 1, title = 2, summary = 4, scriptCount = 8, scripts = 16,
+    defaults = id | title | summary | scriptCount
+}
 struct Request
 {
     string method, id, query, path, feature, from, to, cursor;
+    string[] ids;
+    uint searchFields = SearchField.defaults;
     bool namespace, full, conditional;
     ulong expected;
     size_t limit;
@@ -19,6 +26,39 @@ struct Request
         return method == "init" || method == "init-skills" || method == "upsert" || method == "remove" || method == "review" ||
                method == "checkpoint" || method == "rename" || method == "compact";
     }
+}
+string[] names(Value* value, size_t maxCount)
+{
+    Vec!string result;
+    Map!bool seen;
+    void add(string name)
+    {
+        if (!name.length || result.items.length == maxCount || seen.get(name))
+            invalidInput("Empty, duplicate or too many list entries.");
+        seen.entry(name) = true;
+        result.add(name);
+    }
+    if (value.kind == '"')
+    {
+        size_t start;
+        foreach (i; 0 .. value.value.length+1)
+        {
+            if (i != value.value.length && value.value[i] != ',') continue;
+            add(value.value[start .. i]);
+            start = i+1;
+        }
+    }
+    else if (value.kind == '[')
+    {
+        for (auto entry = value.child; entry; entry = entry.next)
+        {
+            if (entry.kind != '"') invalidInput("Expected a list of strings.");
+            add(entry.value);
+        }
+    }
+    else invalidInput("Expected a list of strings.");
+    if (!result.items.length) invalidInput("Expected a nonempty list.");
+    return result.items;
 }
 __gshared bool jsonMode, serving;
 __gshared string requestId;
@@ -70,20 +110,43 @@ Request parameters(string method, Value* p)
     {
         case "init", "init-skills", "status": p.fields(); break;
         case "changes": p.fields("cursor","limit","full"); break;
-        case "show": p.fields("id"); break;
+        case "show": p.fields("id","ids"); break;
         case "debug": p.fields("id","feature"); break;
-        case "search": p.fields("query","feature","path","limit","cursor"); break;
+        case "search": p.fields("query","feature","path","limit","cursor","select"); break;
         case "related": p.fields("path","limit","cursor"); break;
         case "remove": p.fields("id","ifRevision","inspected"); break;
         case "compact", "checkpoint": p.fields("ifRevision"); break;
         case "review": p.fields("files","ifRevision"); break;
         case "upsert": p.fields("blocks","ifRevision","inspected"); break;
+        case "lint": p.fields("blocks"); break;
         case "rename": p.fields("from","to","scope","feature","ifRevision"); break;
         default: invalidInput("Unknown command.");
     }
-    if (p.find("id") || method == "show" || method == "remove") r.id = checkId(p.text("id",128));
+    if (auto ids = p.find("ids"))
+    {
+        if (p.find("id")) invalidInput("Use either id or ids.");
+        r.ids = names(ids,32);
+        foreach (id; r.ids) checkId(id);
+    }
+    else if (p.find("id") || method == "show" || method == "remove") r.id = checkId(p.text("id",128));
     if (p.find("path") || method == "related") r.path = normalize(p.text("path",4096));
     if (method == "search") r.query = p.text("query",4096);
+    if (auto select = p.find("select"))
+    {
+        r.searchFields = 0;
+        foreach (name; names(select,5))
+        {
+            switch (name)
+            {
+                case "id": r.searchFields |= SearchField.id; break;
+                case "title": r.searchFields |= SearchField.title; break;
+                case "summary": r.searchFields |= SearchField.summary; break;
+                case "scriptCount": r.searchFields |= SearchField.scriptCount; break;
+                case "scripts": r.searchFields |= SearchField.scripts; break;
+                default: invalidInput("Unknown search field.");
+            }
+        }
+    }
     r.feature = p.text("feature",256,false);
     r.cursor = p.text("cursor",65536,false);
     if (p.find("limit")) r.limit = number(p.require("limit",'#').raw);
@@ -106,7 +169,7 @@ Request parameters(string method, Value* p)
     if (r.conditional || method == "rename" || method == "review" || method == "checkpoint" || p.find("inspected"))
         r.expected = number(p.require("ifRevision",'#').raw);
     size_t bytes, count;
-    if (method == "upsert")
+    if (method == "upsert" || method == "lint")
     {
         auto rows = p.require("blocks",'[');
         count = rows.count;
@@ -118,7 +181,7 @@ Request parameters(string method, Value* p)
         for (auto v = rows.child; v; v = v.next)
         {
             ++errorRow;
-            auto b = parseBlock(v);
+            auto b = parseBlock(v,method == "lint");
             if (ids.get(b.id)) invalidInput("Duplicate block ID.");
             ids.entry(b.id) = true;
             r.blocks[errorRow-1] = b;
@@ -189,13 +252,14 @@ Request commandLine(string[] args)
                 }
                 else if (a == "--file" || a == "--inspected")
                 {
-                    if (a == "--file" && method != "review" && method != "upsert" ||
+                    if (a == "--file" && method != "review" && method != "upsert" && method != "lint" ||
                         a == "--inspected" && method != "upsert" && method != "remove")
                         invalidInput("Unexpected file flag.");
                     v = lines(v.value,totalRows,totalBytes);
                     v.key = a == "--inspected" ? "inspected" : method == "review" ? "files" : "blocks";
                 }
-                else if (a != "--feature" && a != "--path" && a != "--scope" && a != "--cursor" && a != "--id")
+                else if (a != "--feature" && a != "--path" && a != "--scope" && a != "--cursor" &&
+                         a != "--id" && a != "--ids" && a != "--select")
                     invalidInput("Unknown flag.");
             }
         }

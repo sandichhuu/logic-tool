@@ -16,8 +16,9 @@ extern(Windows) private void process(void*)
     {
         print("Usage: logictool <command> [options] [--root <project>] [--json]\n"
             ~ "  status | init | init-skills | changes [--full] | checkpoint --if-revision N\n"
-            ~ "  upsert --file <jsonl|-> | review --file <jsonl|-> --if-revision N\n"
-            ~ "  search <query> [--feature <name>] [--path <script>] | show <id> | related <path>\n"
+            ~ "  upsert --file <jsonl|-> | lint --file <jsonl|-> | review --file <jsonl|-> --if-revision N\n"
+            ~ "  search <query> [--feature <name>] [--path <script>] [--select <fields>]\n"
+            ~ "  show <id> | show --ids <id,...> | related <path>\n"
             ~ "  rename <from> <to> [--scope block|namespace] [--feature <name>] --if-revision N\n"
             ~ "  remove <id> | compact | debug [--feature <name>] [--id <id>] | serve --stdio\n"
             ~ "Use --limit N and --cursor TOKEN to page through changes, search and related.\n"

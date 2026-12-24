@@ -165,13 +165,14 @@ struct Freshness
             e.value = version_ == "deleted" || state.needsReview(version_);
         }
     }
-    bool status(ref Buffer result, string id, string[] scripts, ref Vec!string warnings)
+    bool status(ref Buffer result, string id, string[] scripts, ref Vec!string warnings, bool afterField = true)
     {
         Vec!string stale;
         foreach (path; scripts) if (*paths.get(path)) stale.add(path);
-        if (!stale.length) { result.add(",\"status\":\"verified\""); return true; }
+        if (afterField) result.put(',');
+        if (!stale.length) { result.add("\"status\":\"verified\""); return true; }
         warnings.add(id);
-        result.add(",\"status\":\"deprecated\",\"changedPaths\":");
+        result.add("\"status\":\"deprecated\",\"changedPaths\":");
         result.array(stale.items);
         if (!jsonMode && !serving)
         {
