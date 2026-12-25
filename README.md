@@ -67,6 +67,12 @@ For example, an inventory may support two different kinds of drag and drop.
 
 For a prompt like “Items disappear when I drag them onto the map,” the agent can search for `inventory map` and start with the world drop handler.
 
+### Behavior memories
+
+Ask the agent to remember a key and a behavior, for example, “Remember `DROP-KEEPS-ITEM`. If spawning fails, the item must remain in the grid.” The agent saves it on the block that owns the behavior. The LogicTool skill reads applicable memories before editing and verifies them before finishing.
+
+The optional `memories` array holds up to 32 `{"key":"DROP-KEEPS-ITEM","description":"If spawning fails, the item must remain in the grid."}` entries. Keys are case-sensitive and unique within a block. Use `show` to read the complete list. To edit a memory, send the updated list with the block and the revision from `show`. An explicit empty list clears the memories. Update older LogicTool binaries before using an index containing saved memories.
+
 ## CLI design
 
 Run commands from the project root or pass `--root <path>`. Use `--json` for machine-readable output. Diagnostics go to stderr.
@@ -92,10 +98,10 @@ The example assumes the upsert returned revision 11 and the review returned 12. 
 | `status` | Return the index state (`missing`, `partial`, or `ready`), revision, and block count. |
 | `init-skills` | Install or refresh bundled logictool files under `.agents/skills/`, `.claude/skills/` and `.cursor/skills/`. Append only missing instructions to `AGENTS.md`. Works before `init`. |
 | `init` | Create the project index if absent. Preserve existing records. |
-| `upsert --file <path or ->` | Stream one JSON block per line from a file or stdin. Insert or replace by ID. Use `--if-revision N` to reject stale writes. |
+| `upsert --file <path or ->` | Stream one JSON block per line from a file or stdin. Insert or replace by ID. Omit `memories` to retain saved entries on an existing block. Use `--if-revision N` to reject stale writes. |
 | `lint --file <path or ->` | Validate JSONL using the upsert schema without opening the index. Return `checked` and advisory `warnings` for duplicate keywords, descriptions starting with their title, and matching descriptions. For descriptions in the same feature with at least six words and at most 512 normalized bytes, also report pairs one word apart. Comparisons fold ASCII case and normalize ASCII separators. Warnings alone exit successfully. |
 | `search <query>` | Return ranked summaries. Filter by `--feature` or `--path`. Default to 10 hits and use `--cursor` for the next page. Use `--select id,scripts` to retrieve paths in the same call. Select from `id,title,summary,scriptCount,scripts`. Status, changed paths for deprecated hits, warnings and pagination are independent of field selection. |
-| `show <id>` | Return the complete block, including keywords and scripts. Use `show --ids <id,...>` for up to 32 distinct IDs in input order at one revision. The `blocks` array contains `{block,status,changedPaths?}` entries with shared top-level `warnings`. An unknown ID fails the batch with `BLOCK_MISSING`. |
+| `show <id>` | Return the complete block, including keywords, scripts, and memories. Use `show --ids <id,...>` for up to 32 distinct IDs in input order at one revision. The `blocks` array contains `{block,status,changedPaths?}` entries with shared top-level `warnings`. An unknown ID fails the batch with `BLOCK_MISSING`. |
 | `show <id> --start-line <N>` | Return the block ID, freshness, and a UTF-8 source excerpt from a 1-based start line. Set `--script <path>` when the block has multiple scripts. Use `--line-count <N>` for 1 to 200 lines (default 40). The excerpt is limited to 16 KiB. The response gives `path`, `startLine`, actual `lineCount`, and `content` for a verified block. A deprecated block returns its changed paths and warning. |
 | `related <path>` | Find every block referencing a project-relative script path. |
 | `changes` | Compare Git changes against reviewed file versions, including committed, staged, unstaged, and untracked files. Return affected block IDs. |

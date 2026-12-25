@@ -1,6 +1,6 @@
 ---
 name: logictool
-description: Use when asked for logictool or the project uses its index. Find scripts, refresh blocks, rename/split behavior, export graphs.
+description: Use when asked for logictool or the project uses its index. Find scripts, recall and verify saved behavior, refresh or rename blocks, and export graphs.
 ---
 
 # Logictool
@@ -19,6 +19,13 @@ Run from project root or use `--root <project>` throughout. Use project `temp/` 
 ## Follow-up edits
 
 Compare the latest request/reference to live implementation even if close or previously reported complete. Apply concrete differences. Verify through the normal entry point when possible. For visuals compare the render to the reference, or report source checks and the visual verification gap. Check this turn's diff before claiming edits. Index operations only verify the index. If already correct, report what matched and that no edit was needed. Ask only if material ambiguity blocks the edit.
+
+## Behavior memories
+
+- Before changing logic, find the affected blocks via search and `related <path>` for the scripts you intend to edit. Follow pagination for related IDs, open relevant blocks with `show` or batched `show --ids`, and read their `memories`. Repeat for additional behavior or scripts brought into scope during the edit.
+- Treat each applicable memory as a user-specified behavior to verify. Before finishing, exercise its condition and check the expected outcome using an existing test or a focused reproduction. If execution is blocked, inspect the affected code and report which keys remain unverified. If the request requires changing a saved behavior, resolve that conflict with the user before editing.
+- When the user asks to remember a KEY and description, identify the block that owns the behavior and open its complete record. Write an upsert record with the existing block fields and the full `memories` array, adding or replacing the entry for that exact key. Use `--if-revision` with the revision returned by `show`. On a revision conflict, reread and merge before retrying. Confirm placement with `show`.
+- Omit `memories` during routine refreshes. An explicit array replaces the whole list and `[]` clears it. Rename retains memories. When splitting a block, read its memories before the split and carry each one to the resulting block whose behavior it constrains. Ask the user if the correct placement is materially ambiguous.
 
 ## Sync
 

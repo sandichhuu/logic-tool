@@ -29,8 +29,9 @@ Counts update(ref Index db, ref Request req)
         auto number = db.resolve(b.id);
         if (number)
         {
-            submitted.add(Change(number,b));
             auto old = db.record(number).read();
+            if (!b.replacesMemories) b.memories = old.memories;
+            submitted.add(Change(number,b));
             if (old.same(b)) { counts.unchanged++; continue; }
             counts.updated++;
         }

@@ -52,6 +52,12 @@ struct Location
         b.description = r.field(16384);
         b.keywords = r.strings(64,128);
         b.scripts = r.strings(256);
+        if (r.pos != r.data.length)
+        {
+            b.memories = alloc!LogicMemory(r.count(maxMemories));
+            foreach (ref entry; b.memories)
+                entry = LogicMemory(r.field(maxMemoryKey),r.field(maxMemoryDescription));
+        }
         r.finish();
         return b;
     }
@@ -137,6 +143,15 @@ struct Builder
             data.field(b.id); data.field(b.feature); data.field(b.title); data.field(b.description);
             data.strings(b.keywords);
             data.strings(b.scripts);
+            if (b.memories.length)
+            {
+                data.integer(b.memories.length);
+                foreach (ref entry; b.memories)
+                {
+                    data.field(entry.key);
+                    data.field(entry.description);
+                }
+            }
             loc.length = cast(uint)(offset-loc.offset);
             loc.summary = offset;
             data.field(b.id); data.field(b.title);

@@ -3,10 +3,22 @@ import json;
 import memory;
 import platform.os;
 
+enum maxMemories = 32;
+enum maxMemoryKey = 128;
+enum maxMemoryDescription = 2048;
+
+struct LogicMemory
+{
+    string key, description;
+}
+
 struct Block
 {
     string id, feature, title, description;
     string[] keywords, scripts;
+    LogicMemory[] memories;
+    bool replacesMemories;
+
     void emit(ref Buffer b)
     {
         b.add("{\"id\":"); b.quoted(id);
@@ -15,15 +27,26 @@ struct Block
         b.add(",\"description\":"); b.quoted(description);
         b.add(",\"keywords\":"); b.array(keywords);
         b.add(",\"scripts\":"); b.array(scripts);
-        b.put('}');
+        b.add(",\"memories\":[");
+        foreach (i, ref entry; memories)
+        {
+            if (i) b.put(',');
+            b.add("{\"key\":"); b.quoted(entry.key);
+            b.add(",\"description\":"); b.quoted(entry.description);
+            b.put('}');
+        }
+        b.add("]}");
     }
     bool same(ref Block other)
     {
         if (id != other.id || feature != other.feature || title != other.title ||
             description != other.description || keywords.length != other.keywords.length ||
-            scripts.length != other.scripts.length) return false;
+            scripts.length != other.scripts.length || memories.length != other.memories.length) return false;
         foreach (i, s; keywords) if (s != other.keywords[i]) return false;
         foreach (i, s; scripts) if (s != other.scripts[i]) return false;
+        foreach (i, ref entry; memories)
+            if (entry.key != other.memories[i].key || entry.description != other.memories[i].description)
+                return false;
         return true;
     }
 }
@@ -125,7 +148,24 @@ string[] list(Value* row, bool scripts, bool preserveDuplicates = false)
 Block parseBlock(Value* row, bool preserveKeywords = false)
 {
     if (row.raw.length > 256*1024) invalidInput("Block exceeds 256 KiB.");
-    row.fields("id", "feature", "title", "description", "keywords", "scripts");
-    return Block(checkId(row.text("id",128)), row.text("feature",256), row.text("title",512),
-                 row.text("description",16384), list(row,false,preserveKeywords), list(row,true));
+    row.fields("id", "feature", "title", "description", "keywords", "scripts", "memories");
+    auto result = Block(checkId(row.text("id",128)), row.text("feature",256), row.text("title",512),
+                        row.text("description",16384), list(row,false,preserveKeywords), list(row,true));
+    if (auto entries = row.find("memories"))
+    {
+        if (entries.kind != '[' || entries.count > maxMemories) invalidInput("Invalid memories array.");
+        result.replacesMemories = true;
+        result.memories = alloc!LogicMemory(entries.count);
+        Map!bool keys;
+        size_t i;
+        for (auto entry = entries.child; entry; entry = entry.next)
+        {
+            entry.fields("key","description");
+            auto key = entry.text("key",maxMemoryKey);
+            if (keys.get(key)) invalidInput("Duplicate memory key.");
+            keys.entry(key) = true;
+            result.memories[i++] = LogicMemory(key,entry.text("description",maxMemoryDescription));
+        }
+    }
+    return result;
 }

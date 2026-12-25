@@ -300,7 +300,7 @@ def exercise(root):
     for i in range(40):
         extra["description"] = "Updated " + str(i)
         run("upsert","--file","-",rows=[extra])
-    assert run("show",extra["id"])["block"] == extra
+    assert run("show",extra["id"])["block"] == dict(extra, memories=[])
     old = run("status")
     run("remove",extra["id"])
     path = root / ".logictool/index.bin"
@@ -314,6 +314,39 @@ def exercise(root):
     run("init",code=5)
     assert path.read_bytes() == data
     print("Concurrent writers, server recovery, compaction and torn slots passed",flush=True)
+
+
+def behavior_memories(root):
+    git(root, "init", "-q")
+    (root/"item.d").write_text("item")
+    call(root, "init")
+    row = block("inventory.item", ["item.d"])
+    call(root, "upsert", "--file", "-", rows=[row])
+    initial = call(root, "show", row["id"])
+    assert initial["block"]["memories"] == []
+
+    memory = dict(key="DROP-KEEPS-ITEM", description="If spawning fails, keep the item.")
+    saved = dict(row, memories=[memory])
+    revision = str(initial["revision"])
+    call(root, "upsert", "--file", "-", "--if-revision", revision, rows=[saved])
+    call(root, "upsert", "--file", "-", "--if-revision", revision, rows=[row], code=4)
+    call(root, "lint", "--file", "-", rows=[dict(row, memories=[memory, memory])], code=2)
+    changed = dict(row, description="Spawn the item before removing it.")
+    refresh = call(root, "upsert", "--file", "-", rows=[changed])
+    assert call(root, "related", "item.d")["ids"] == [row["id"]]
+    assert call(root, "show", "--ids", row["id"])["blocks"][0]["block"] == dict(changed, memories=[memory])
+
+    new_id = "inventory.world-item"
+    call(root, "rename", row["id"], new_id, "--if-revision", str(refresh["revision"]))
+    call(root, "compact")
+    opened = call(root, "show", new_id)
+    assert opened["block"]["memories"] == [memory]
+    edited = dict(memory, description="If spawning fails, keep the item in its original slot.")
+    call(root, "upsert", "--file", "-", rows=[dict(opened["block"], memories=[edited])])
+    assert call(root, "show", new_id)["block"]["memories"] == [edited]
+    call(root, "upsert", "--file", "-", rows=[dict(opened["block"], memories=[])])
+    assert call(root, "show", new_id)["block"]["memories"] == []
+    print("Behavior memories passed", flush=True)
 
 
 def history(root, source):
@@ -371,6 +404,8 @@ if __name__ == "__main__":
         root = repo / "test project"
         root.mkdir()
         exercise(root)
+    with tempfile.TemporaryDirectory(dir=project/"temp",prefix="memories-") as folder:
+        behavior_memories(Path(folder))
     with tempfile.TemporaryDirectory(dir=project/"temp",prefix="history-") as folder:
         fixture = Path(folder)
         history(fixture/"checkout", fixture/"source")

@@ -124,6 +124,7 @@ struct RunBudget
         bytes += b.id.length + b.title.length + b.description.length + b.feature.length;
         foreach (word; b.keywords) bytes += word.length;
         foreach (path; b.scripts) bytes += path.length;
+        foreach (ref entry; b.memories) bytes += entry.key.length + entry.description.length + 8;
     }
     bool full() const
     {
