@@ -45,6 +45,7 @@ void initSkills(ref Buffer fields)
     enum rules = [
         "- Use Logic Tool when scouting the repository: start with its index to locate relevant behavior, then verify findings against the source code.",
         "- After every code change, update the affected Logic Tool logic blocks to reflect the current behavior, following `.agents/skills/logictool/SKILL.md`.",
+        "- Before editing logic, recall memories from the affected Logic Tool blocks and verify the applicable behaviors before finishing, following `.agents/skills/logictool/SKILL.md`.",
         "- Canonical project skills live in `.agents/skills/` (for example, `.agents/skills/logictool/SKILL.md`)."
     ];
     auto path = local("AGENTS.md");
