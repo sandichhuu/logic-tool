@@ -20,7 +20,7 @@ A block can also remember a rule such as "If spawning fails, keep the item in th
 On Windows, run this in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/sandichhuu/logic-tool/release/scripts/install.ps1 | iex
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/sandichhuu/logic-tool/release/scripts/install.ps1 | iex"
 ```
 
 This installs `logictool.exe` in `%USERPROFILE%\UserData\.uwu\logictool` and adds that directory to your User PATH. Open a new terminal, then ask your coding agent to `init logictool` in the project.
