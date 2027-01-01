@@ -110,7 +110,7 @@ Request parameters(string method, Value* p)
     r.limit = method == "search" ? 10 : 100;
     switch (method)
     {
-        case "init", "init-skills", "status": p.fields(); break;
+        case "init", "init-skills", "status", "update": p.fields(); break;
         case "changes": p.fields("cursor","limit","full"); break;
         case "show": p.fields("id","ids","script","startLine","lineCount"); break;
         case "debug": p.fields("id","feature"); break;

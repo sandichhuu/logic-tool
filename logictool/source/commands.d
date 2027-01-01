@@ -15,6 +15,13 @@ import graph;
 
 void dispatch(ref Request r, ref Buffer result)
 {
+    if (r.method == "update")
+    {
+        import platform.update;
+        startUpdate();
+        result.add("{\"updateStarted\":true}");
+        return;
+    }
     if (r.method == "lint")
     {
         import index.lint;

@@ -15,7 +15,7 @@ private void process()
     if (!serving && (options.length == 0 || options.length == 1 && (options[0] == "--help" || options[0] == "help")))
     {
         print("Usage: logictool <command> [options] [--root <project>] [--json]\n"
-            ~ "  status | init | init-skills | changes [--full] | checkpoint --if-revision N\n"
+            ~ "  status | init | init-skills | update | changes [--full] | checkpoint --if-revision N\n"
             ~ "  upsert --file <jsonl|-> | lint --file <jsonl|-> | review --file <jsonl|-> --if-revision N\n"
             ~ "  search <query> [--feature <name>] [--path <script>] [--select <fields>]\n"
             ~ "  show <id> | show --ids <id,...> | related <path>\n"
