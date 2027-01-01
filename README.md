@@ -1,51 +1,63 @@
-# LogicTool
+# 🧭 LogicTool
 
-LogicTool gives coding agents a local map of a project's behavior. Each entry links a behavior to its source files and can hold memories about what that behavior must preserve. The map lives in `.logictool/index.bin`.
+**Give your coding agent a map of what your project does.** LogicTool links behaviors to their source files, remembers rules that future changes must preserve, and flags map entries when the code changes.
 
-## How it works
+## 🚀 Get started
 
-During setup, the agent reads the project and records behavior blocks with their source paths. On later requests, it searches those blocks to find the relevant files, then opens the current source to verify what the code does. It can start from the recorded paths without scanning folders again.
-
-A block can also remember a rule such as "If spawning fails, keep the item in the inventory." Before changing related code, the agent reads that memory; after the change, it checks the rule and updates the block. When a referenced file changes, LogicTool marks its block for review.
-
-## Benefits
-
-- Locate the source files associated with a behavior from a feature question.
-- Read a source excerpt through its block ID.
-- Carry behavior rules across prompts, including rules outside the current request's scope.
-- See when source changes make a saved description need review.
-
-## Install
-
-On Windows, run this in PowerShell:
+**1. Install on Windows.** Run this in PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/sandichhuu/logic-tool/release/scripts/install.ps1 | iex
 ```
 
-This installs `logictool.exe` in `%USERPROFILE%\UserData\.uwu\logictool` and adds that directory to your User PATH. Open a new terminal, then ask your coding agent to `init logictool` in the project.
+The installer adds `logictool.exe` to your User PATH. Open a new terminal after installation.
 
-To update the binary and the project's skills and `AGENTS.md`, run `logictool update` from the project root.
-
-## Demo
-
-In your coding agent, try:
+**2. Initialize your project.** In the project root, tell your coding agent:
 
 ```text
-You: init logictool
-Agent: Reads the project, creates the behavior map, and installs project skills.
-
-You: Why does an item disappear when I drop it on the map?
-Agent: Looks up the world-drop block, gets its source paths from the index,
-       and opens the relevant code without scanning project folders again.
-
-You: Fix the drop failure and remember that a failed spawn must keep the item.
-Agent: Applies the fix, saves that behavior memory, and refreshes the map.
-
-You: Add an animation when an item lands on the map.
-Agent: Reads the saved memory before editing the same drop logic, adds the animation,
-       and checks that a failed spawn still keeps the item in the inventory.
+init logictool
 ```
 
-You can inspect the map directly with `logictool search "inventory map" --select id,scripts` and `logictool show <block-id>`. To read source through a block, add `--start-line <line>` and, for blocks with multiple scripts, `--script <path>`.
+The agent reads your project, creates the behavior map, and installs project skills. The map lives in `.logictool/index.bin`.
 
+**3. Ask about a behavior.** For example:
+
+```text
+Why does an item disappear when I drop it on the map?
+```
+
+The agent can search the map for the relevant behavior, then inspect its current source files.
+
+## ✨ Why use it?
+
+| When you need to… | LogicTool helps your agent… |
+| --- | --- |
+| 🔎 Find a feature | Locate the source files associated with its behavior. |
+| 📖 Understand the code | Open source through a behavior block, down to a line range. |
+| 🧠 Keep a rule | Recall and check an important constraint during later edits. |
+| 🔄 Trust the map | Identify entries that need review after source files change. |
+
+For example, a block can remember **“If spawning fails, keep the item in the inventory.”** When a later request changes the drop behavior, the agent can check that rule before and after the edit.
+
+## 🛠️ Use the CLI
+
+Run these commands from the project root:
+
+```powershell
+logictool search "inventory map" --select id,scripts
+logictool show <block-id>
+logictool show <block-id> --start-line <line> --line-count <count>
+logictool changes
+```
+
+Use `--script <path>` with `show` when a block references multiple source files. Run `logictool help` to see all commands.
+
+## 🔄 Update
+
+Run this from the project root to update the binary and refresh the project's skills and `AGENTS.md`:
+
+```powershell
+logictool update
+```
+
+On Windows, the binary is installed under `%USERPROFILE%\UserData\.uwu\logictool`.
