@@ -7,7 +7,7 @@
 **1. Install on Windows.** Run this in PowerShell:
 
 ```powershell
-irm https://raw.githubusercontent.com/sandichhuu/logic-tool/release/scripts/install.ps1 | iex
+powershell -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/sandichhuu/logic-tool/release/scripts/install.ps1 | iex"
 ```
 
 The installer adds `logictool.exe` to your User PATH. Open a new terminal after installation.
